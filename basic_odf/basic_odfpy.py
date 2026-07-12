@@ -1,24 +1,21 @@
 from odf import load
 from odf.opendocument import load, OpenDocument, OpenDocumentText
-from odf import text
+import csv
 
-def _alteraConteudo(elemento,data):
+def altera_conteudo(elemento, data):
     if hasattr(elemento,'data'):
         for chave,valor in data.items():
             elemento.data = elemento.data.replace(chave, valor)
     elif hasattr(elemento,'childNodes'):
         for elemento in elemento.childNodes:
-            _alteraConteudo(elemento,data)
+            altera_conteudo(elemento, data)
 
-def geraNovoDocumento(template_name, dados, output_name):
-    #Carrega
+
+def gera_novo_documento(template_name, dados, output_name):
     template = load(template_name)
-
-    #Altera
-    _alteraConteudo(template.text,dados)
-
-    #Salva
+    altera_conteudo(template.text, dados)
     template.save(output_name)
+
 
 def testa_conteudo_alterado(nome_saida):
     documento = load(nome_saida)
@@ -28,12 +25,23 @@ def testa_conteudo_alterado(nome_saida):
             raise Exception("testa_altera_conteudo: não deu certo")
 
 
-nome_saida = "alterado.odt"
-dados = {
-    "NOME":"ana",
-    "IDADE":"25",
-    "TELEFONE":"21975658542"
-}
+def read_csv(caminho : str):
+    with open(caminho,"r") as csvfile:
+        leitor = csv.reader(csvfile, delimiter=',')
+        cabecalho = next(leitor)
+        dados = []
+        for line in leitor:
+            dados.append(dict(zip(cabecalho,line)))
 
-geraNovoDocumento('basic_odf/template.odt', dados, nome_saida)
-testa_conteudo_alterado(nome_saida)
+        return dados
+
+
+def main():
+    for objeto in read_csv("basic_odf/dados_example.csv"):
+        nome_saida = objeto["NOME"]+".odt"
+        gera_novo_documento('basic_odf/template.odt', objeto, nome_saida)
+        testa_conteudo_alterado(nome_saida)
+
+
+if __name__ == "__main__":
+    main()
